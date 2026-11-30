@@ -29,6 +29,10 @@ Place this in ``/etc/docker/containers.d/gocollect-rmq2es.env``::
     RMQ2ES_RMQ_URI=rmq://user:pass@host/vhost/exchange/queue
     RMQ2ES_ES_URI=https://user:password@host/index_name
 
+Use ``rmqs://`` instead of ``rmq://`` to connect over TLS (default port
+5671). The server certificate is checked against the system CA store and
+must match the hostname.
+
 And use the following *Systemd* template service as
 ``/etc/systemd/system/docker@.service``::
 

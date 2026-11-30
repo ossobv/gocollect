@@ -1,6 +1,5 @@
 import json
 import logging
-import pika
 from os import environ
 
 from lib.handlers.directory.collector import Collector
@@ -43,15 +42,10 @@ def callback(ch, method, properties, body):
 
 
 def main():
-    # rmq://HOST[:PORT]/VIRTUAL_HOST/EXCHANGE[/QUEUE]
+    # rmq[s]://HOST[:PORT]/VIRTUAL_HOST/EXCHANGE[/QUEUE]
     uri = rmq_uri(environ.get('RMQ2FILE_QUEUE_URI', ''))
 
-    credentials = pika.credentials.PlainCredentials(
-        uri.username, uri.password)
-
-    parameters = pika.ConnectionParameters(
-        host=uri.host, port=uri.port, heartbeat=10, virtual_host=uri.vhost,
-        credentials=credentials)
+    parameters = uri.connection_parameters(heartbeat=10)
 
     # Reconnect if we have not received anything for this many seconds
     # (0 to disable). All clients push every 4 hours, so with any

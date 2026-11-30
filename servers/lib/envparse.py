@@ -1,3 +1,4 @@
+import ssl
 from collections import namedtuple
 from urllib.parse import urlparse
 
@@ -19,19 +20,34 @@ def _hide_secrets(secret_fields, namedtuple_):
 
 def rmq_uri(uri):
     RmqUriBase = _hide_secrets('username password', namedtuple(
-        'RmqUri', 'host port username password vhost exchange queue'))
+        'RmqUri', 'host port username password vhost exchange queue tls'))
 
     class RmqUri(RmqUriBase):
         @property
         def routing_key(self):
             return '#'
 
-    # TODO: SSL/TLS
+        def connection_parameters(self, **kwargs):
+            import pika  # not needed for parsing alone
+
+            if self.tls:
+                # Verify the server certificate against the system CAs
+                # and check that it matches the hostname.
+                kwargs['ssl_options'] = pika.SSLOptions(
+                    ssl.create_default_context(), server_hostname=self.host)
+            return pika.ConnectionParameters(
+                host=self.host, port=self.port, virtual_host=self.vhost,
+                credentials=pika.credentials.PlainCredentials(
+                    self.username, self.password),
+                **kwargs)
+
     # RMQ_URI = rmq://HOST[:PORT]/VIRTUAL_HOST/EXCHANGE[/QUEUE]
+    # or rmqs://... for AMQP over TLS (default port 5671)
     parsed = urlparse(uri)
-    assert parsed.scheme == 'rmq', parsed
+    assert parsed.scheme in ('rmq', 'rmqs'), parsed
+    tls = (parsed.scheme == 'rmqs')
     host = parsed.hostname
-    port = parsed.port or 5672
+    port = parsed.port or (5671 if tls else 5672)
     path = parsed.path.split('/', 3)
     if len(path) == 3:
         (blank, vhost, exchange) = path
@@ -48,4 +64,4 @@ def rmq_uri(uri):
     assert bool(parsed.username) == bool(parsed.password), parsed
     return RmqUri(
         host=host, port=port, username=username, password=password,
-        vhost=vhost, exchange=exchange, queue=queue)
+        vhost=vhost, exchange=exchange, queue=queue, tls=tls)

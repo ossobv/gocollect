@@ -1,6 +1,5 @@
 import json
 import logging
-import pika
 from os import environ
 from urllib.parse import urlparse
 import re
@@ -129,7 +128,7 @@ class Storage(object):
 
 
 def main():
-    # rmq://HOST[:PORT]/VIRTUAL_HOST/EXCHANGE[/QUEUE]
+    # rmq[s]://HOST[:PORT]/VIRTUAL_HOST/EXCHANGE[/QUEUE]
     uri = rmq_uri(environ.get('RMQ2ES_RMQ_URI', ''))
     es_uri = urlparse(environ.get('RMQ2ES_ES_URI'))
     if not index_re.match(es_uri.path):
@@ -144,12 +143,7 @@ def main():
         print(json.dumps(data))
         sys.exit()
 
-    credentials = pika.credentials.PlainCredentials(
-        uri.username, uri.password)
-
-    parameters = pika.ConnectionParameters(
-        host=uri.host, heartbeat=10, virtual_host=uri.vhost,
-        credentials=credentials)
+    parameters = uri.connection_parameters(heartbeat=10)
 
     storage = Storage(es_uri)
     consumer = RMQConsumer(

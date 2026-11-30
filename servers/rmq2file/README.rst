@@ -26,6 +26,10 @@ Place this in ``/etc/docker/containers.d/gocollect-srv-rmq2file.conf``::
       -e RMQ2FILE_IDLE_TIMEOUT=1800 \
       gocollect-srv:latest rmq2file"
 
+Use ``rmqs://`` instead of ``rmq://`` to connect over TLS (default port
+5671). The server certificate is checked against the system CA store and
+must match the hostname.
+
 ``RMQ2FILE_IDLE_TIMEOUT`` (default 1800, 0 disables) forces a
 reconnect when no message was received for that many seconds.
 

@@ -3,7 +3,6 @@ from ipaddress import ip_interface
 import itertools
 import json
 import logging
-import pika
 from os import environ
 from urllib.parse import urljoin, urlparse
 import re
@@ -846,7 +845,7 @@ def main():
             sys.exit(
                 f'Invalid RMQ2NB_SMTP_URI: {environ.get("RMQ2NB_SMTP_URI")!r}')
 
-    # rmq://HOST[:PORT]/VIRTUAL_HOST/EXCHANGE[/QUEUE]
+    # rmq[s]://HOST[:PORT]/VIRTUAL_HOST/EXCHANGE[/QUEUE]
     try:
         rmq_url = rmq_uri(environ.get('RMQ2NB_RMQ_URI', ''))
     except AssertionError:
@@ -892,12 +891,7 @@ def main():
         storage.callback(None, None, None, sys.stdin.read())
         sys.exit()
 
-    credentials = pika.credentials.PlainCredentials(
-        rmq_url.username, rmq_url.password)
-
-    parameters = pika.ConnectionParameters(
-        host=rmq_url.host, heartbeat=10, virtual_host=rmq_url.vhost,
-        credentials=credentials)
+    parameters = rmq_url.connection_parameters(heartbeat=10)
 
     consumer = RMQConsumer(
         parameters, storage.callback, rmq_url.exchange, rmq_url.routing_key,

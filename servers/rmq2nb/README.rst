@@ -44,6 +44,10 @@ Place this in ``/etc/docker/containers.d/gocollect-rmq2nb.env``::
     # Use all or any gocollect keys to enable dry run on those keys.
     RMQ2NB_DRY_RUN=os.network sys.ipmi
 
+Use ``rmqs://`` instead of ``rmq://`` to connect over TLS (default port
+5671). The server certificate is checked against the system CA store and
+must match the hostname.
+
 And use the following *Systemd* template service as
 ``/etc/systemd/system/docker@.service``::
 
