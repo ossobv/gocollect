@@ -128,8 +128,14 @@ func parseConfigOrExit(filename string) (config configMap) {
 		os.Exit(1)
 	}
 
+	// Resolve the base before main changes the working directory to /tmp.
+	base, e := filepath.Abs(filepath.Dir(filename))
+	if e != nil {
+		fmt.Fprintf(os.Stderr, "%s: %v\n", filepath.Base(os.Args[0]), e)
+		os.Exit(1)
+	}
 	config = configMap{}
-	config["config_path"] = []string{filepath.Dir(filename)}
+	config["config_path"] = []string{base}
 	parseConfigWithIncludes(&config, filename, data, 0)
 	// debugPrintConfig(config)
 	return config
