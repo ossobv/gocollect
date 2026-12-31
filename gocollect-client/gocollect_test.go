@@ -5,6 +5,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -15,6 +16,26 @@ func assertEqual(t *testing.T, a interface{}, b interface{}, message string) {
 		} else {
 			t.Fatal(message)
 		}
+	}
+}
+
+func TestConfigBaseIsAbsolute(t *testing.T) {
+	dir := t.TempDir()
+	absolute := filepath.Join(dir, "gocollect.conf")
+	if err := os.WriteFile(absolute, nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	cwd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	relative, err := filepath.Rel(cwd, absolute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, filename := range []string{relative, absolute} {
+		config := parseConfigOrExit(filename)
+		assertEqual(t, config["config_path"][0], dir, "")
 	}
 }
 
