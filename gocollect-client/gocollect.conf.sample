@@ -28,6 +28,7 @@ push_url = http://localhost:8000/update/{regid}/{_collector}/
 #   You're allowed to supply multiple collector paths. That way you can
 #   add new collectors or override collectors that behave differently on
 #   your system. (The *last* path is leading.)
+#   A relative path is relative to the directory of the main config file.
 collectors_path = /usr/share/gocollect/collectors
 collectors_path = /usr/local/share/gocollect/collectors
 
@@ -37,6 +38,7 @@ collectors_path = /usr/local/share/gocollect/collectors
 #   most frequently occurring value (mode) across the snapshots is used
 #   instead of a fresh run. This filters out transient changes.
 #   Set to an empty string to disable spooling entirely.
+#   A relative path is relative to the directory of the main config file.
 #   Default: "/var/spool/gocollect"
 #spool_path = /var/spool/gocollect
 

@@ -39,6 +39,39 @@ func TestConfigBaseIsAbsolute(t *testing.T) {
 	}
 }
 
+func TestCreateCollectRunner_Paths(t *testing.T) {
+	// The last spool_path wins; all collectors_paths are kept, in order.
+	for _, tc := range []struct {
+		name       string
+		config     configMap
+		collectors []string
+		spool      string
+	}{
+		{"defaults", configMap{}, nil, "/var/spool/gocollect"},
+		{"absolute", configMap{
+			"collectors_path": {"/usr/share/c", "/usr/local/share/c"},
+			"spool_path":      {"/var/spool/x"},
+		}, []string{"/usr/share/c", "/usr/local/share/c"}, "/var/spool/x"},
+		{"relative", configMap{
+			"collectors_path": {"/usr/share/c", "collectors", "../c"},
+			"spool_path":      {"/var/spool/x", "./spool"},
+		}, []string{"/usr/share/c", "/base/etc/collectors", "/base/c"},
+			"/base/etc/spool"},
+		// An empty spool_path disables spooling. An empty
+		// collectors_path must not become the config directory.
+		{"empty", configMap{
+			"collectors_path": {""},
+			"spool_path":      {""},
+		}, []string{""}, ""},
+	} {
+		tc.config["config_path"] = []string{"/base/etc"}
+		ret := createCollectRunner(nil, tc.config)
+		assertEqual(t, fmt.Sprintf("%q", ret.CollectorsPaths),
+			fmt.Sprintf("%q", tc.collectors), tc.name+": collectors_path")
+		assertEqual(t, ret.SpoolPath, tc.spool, tc.name+": spool_path")
+	}
+}
+
 func TestParseArgsOrExit_NoOptions(t *testing.T) {
 	os.Args = []string{"prog"}
 	args := parseArgsOrExit()

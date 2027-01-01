@@ -17,6 +17,7 @@ import (
 	"github.com/ossobv/gocollect/gocollect-client/log"
 	"github.com/ossobv/gocollect/gocollect-client/runner"
 	"github.com/ossobv/gocollect/gocollect-client/runnerinst"
+	"github.com/ossobv/gocollect/gocollect-client/sanejoin"
 	"github.com/ossobv/gocollect/gocollect-client/signal"
 
 	// Import builtin collectors.
@@ -212,6 +213,16 @@ func checkOptionsOrExit(options map[string]getopt.OptionValue) {
 	}
 }
 
+// resolveConfigPath makes a path from the config absolute, relative to
+// the directory of the (main) config file. The empty string is kept
+// as is: an empty spool_path means "disabled".
+func resolveConfigPath(base string, path string) string {
+	if path == "" {
+		return ""
+	}
+	return sanejoin.Join(base, path)
+}
+
 func createCollectRunner(
 	options map[string]getopt.OptionValue, config configMap) (
 	ret runner.Runner) {
@@ -227,14 +238,18 @@ func createCollectRunner(
 		ret.PushURL = urls[len(urls)-1] // must have len>=1
 	}
 	ret.ConfigPathBase = config["config_path"][0]
-	ret.CollectorsPaths = config["collectors_path"]
+	for _, path := range config["collectors_path"] {
+		ret.CollectorsPaths = append(
+			ret.CollectorsPaths, resolveConfigPath(ret.ConfigPathBase, path))
+	}
 	ret.RegidFilename = defaultRegidFilename
 	ret.GoCollectVersion = versionStr
 
 	// Spool / sampled collector settings.
 	ret.SpoolPath = "/var/spool/gocollect"
 	if vals, ok := config["spool_path"]; ok {
-		ret.SpoolPath = vals[len(vals)-1]
+		ret.SpoolPath = resolveConfigPath(
+			ret.ConfigPathBase, vals[len(vals)-1])
 	}
 	ret.SampledN = 10
 	if vals, ok := config["sampled_n"]; ok {
